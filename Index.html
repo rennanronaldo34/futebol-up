@@ -1,0 +1,1082 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>FUTEBOL UP 2027 V8 - Atualização</title>
+<style>
+  :root {
+    --bg: #07120c;
+    --panel: #0d2117;
+    --panel2: #122d1f;
+    --accent: #00e676;
+    --gold: #ffd54f;
+    --danger: #ff5252;
+    --blue: #29b6f6;
+    --purple: #ab47bc;
+    --text: #f5fff8;
+    --muted: #9ec2ae;
+    --border: rgba(0,230,118,0.28);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%;
+    background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    overflow: hidden;
+  }
+  input, textarea, select { user-select: text; -webkit-user-select: text; }
+
+  #rotate-overlay {
+    display: none; position: fixed; inset: 0; z-index: 99999;
+    background: #06100a; color: #fff; align-items: center; justify-content: center;
+    flex-direction: column; text-align: center; padding: 24px;
+  }
+  #rotate-overlay .phone-icon { font-size: 56px; animation: rotAnim 2s infinite ease-in-out; margin-bottom: 16px; }
+  @keyframes rotAnim { 0%,100% { transform: rotate(0deg); } 50% { transform: rotate(90deg); } }
+  @media (orientation: portrait) and (max-width: 900px) { #rotate-overlay { display: flex; } }
+
+  .screen {
+    position: fixed; inset: 0; display: none; flex-direction: column;
+    background: radial-gradient(circle at top, #123823 0%, #07120c 70%);
+    overflow-y: auto; -webkit-overflow-scrolling: touch;
+  }
+  .screen.active { display: flex; }
+
+  /* CARREGAMENTO */
+  #screen-loading {
+    align-items: center; justify-content: center; overflow: hidden;
+    background: radial-gradient(circle at 50% 35%, #1b5e20 0%, #0a2612 55%, #040d07 100%);
+    padding: 12px;
+  }
+  .loading-wrap { display: flex; align-items: center; justify-content: center; gap: 22px; width: 100%; max-width: 820px; height: 100%; max-height: 440px; }
+  .ronaldinho-art { flex: 0 0 auto; height: 92%; max-height: 360px; aspect-ratio: 3/4; display: flex; align-items: center; justify-content: center; filter: drop-shadow(0 12px 24px rgba(0,0,0,0.65)); }
+  .ronaldinho-art svg { width: 100%; height: 100%; object-fit: contain; }
+  .loading-info { flex: 1; display: flex; flex-direction: column; align-items: center; text-align: center; }
+  .game-title { font-size: clamp(26px, 4.5vw, 44px); font-weight: 900; background: linear-gradient(180deg, #fff59d, #ffd54f 45%, #ff8f00); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin: 0; }
+  .game-subtitle { font-size: 13px; color: var(--accent); font-weight: 800; letter-spacing: 3px; margin: 4px 0 8px; }
+  .creator-badge { font-size: 12px; color: var(--muted); background: rgba(0,0,0,0.35); padding: 4px 12px; border-radius: 99px; border: 1px solid rgba(255,255,255,0.12); margin-bottom: 12px; }
+  .slogan { font-size: 18px; font-weight: 900; color: #fff; letter-spacing: 2px; margin-bottom: 14px; text-shadow: 0 0 12px rgba(0,230,118,0.6); }
+  .progress-box { width: 100%; max-width: 340px; height: 18px; background: rgba(0,0,0,0.55); border-radius: 99px; border: 1px solid var(--border); overflow: hidden; margin-bottom: 6px; }
+  .progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #00c853, #ffd54f, #00e676); transition: width 0.1s linear; }
+  .progress-text { font-size: 13px; font-weight: 800; color: var(--gold); margin-bottom: 12px; }
+
+  /* BOTÕES */
+  .btn { border: none; border-radius: 12px; padding: 10px 18px; font-size: 14px; font-weight: 800; cursor: pointer; color: #07120c; background: var(--accent); box-shadow: 0 4px 14px rgba(0,230,118,0.28); transition: transform 0.1s; }
+  .btn:active { transform: scale(0.95); }
+  .btn-gold { background: linear-gradient(135deg, #ffe082, #ff9800); color: #1b1200; }
+  .btn-blue { background: linear-gradient(135deg, #4fc3f7, #0288d1); color: #fff; }
+  .btn-purple { background: linear-gradient(135deg, #ce93d8, #7b1fa2); color: #fff; }
+  .btn-danger { background: linear-gradient(135deg, #ff8a80, #d32f2f); color: #fff; }
+  .btn-dark { background: #1a3326; color: #fff; border: 1px solid var(--border); box-shadow: none; }
+  .btn-sm { padding: 6px 11px; font-size: 12px; border-radius: 8px; }
+  .btn-lg { padding: 12px 32px; font-size: 17px; }
+
+  /* CABEÇALHO */
+  .topbar { display: flex; align-items: center; justify-content: space-between; padding: 8px 14px; background: rgba(7,18,12,0.92); border-bottom: 1px solid var(--border); flex-shrink: 0; gap: 10px; flex-wrap: wrap; }
+  .topbar-left { display: flex; align-items: center; gap: 10px; }
+  .brand-mini { font-weight: 900; font-size: 15px; color: var(--gold); }
+  .currencies { display: flex; gap: 8px; align-items: center; }
+  .pill { background: var(--panel2); border: 1px solid var(--border); padding: 4px 10px; border-radius: 99px; font-size: 12px; font-weight: 800; display: flex; align-items: center; gap: 5px; }
+
+  /* MENU */
+  .menu-body { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 14px; gap: 14px; }
+  .menu-hero { text-align: center; }
+  .menu-hero h1 { margin: 0; font-size: 28px; color: var(--gold); font-weight: 900; }
+  .menu-hero p { margin: 2px 0 0; font-size: 12px; color: var(--muted); }
+  .menu-grid { display: grid; grid-template-columns: repeat(4, minmax(125px, 165px)); gap: 10px; width: 100%; max-width: 720px; }
+  .menu-tile { background: linear-gradient(160deg, #133122, #0b1c13); border: 1px solid var(--border); border-radius: 14px; padding: 14px 10px; text-align: center; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 6px; color: var(--text); font-weight: 800; font-size: 13px; box-shadow: 0 6px 16px rgba(0,0,0,0.3); }
+  .menu-tile:active { transform: scale(0.96); }
+  .menu-tile .ico { font-size: 24px; }
+  .menu-tile.primary { background: linear-gradient(135deg, #00e676, #00a152); color: #041b0d; border-color: #b9f6ca; }
+
+  .page-body { flex: 1; padding: 12px 14px 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
+  .section-title { font-size: 14px; font-weight: 900; color: var(--gold); border-left: 3px solid var(--accent); padding-left: 8px; margin: 2px 0; }
+
+  /* CARTAS */
+  .cards-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+  .player-card { background: linear-gradient(165deg, #1e2923, #0e1712); border: 2px solid #5c6f64; border-radius: 12px; padding: 8px; display: flex; flex-direction: column; gap: 4px; position: relative; cursor: pointer; }
+  .player-card:active { transform: scale(0.97); }
+  .player-card.rarity-comum { background: linear-gradient(165deg, #2d3732, #141c18); border-color: #78909c; }
+  .player-card.rarity-rara { background: linear-gradient(165deg, #183b4e, #0d1f2b); border-color: #29b6f6; }
+  .player-card.rarity-epica { background: linear-gradient(165deg, #3f1c4e, #1a0b21); border-color: #ce93d8; }
+  .player-card.rarity-especial { background: linear-gradient(165deg, #5d4305, #2b1d00, #4a3500); border-color: #ffd54f; box-shadow: 0 0 14px rgba(255,213,79,0.28); }
+  .card-selected { outline: 3px solid var(--accent); box-shadow: 0 0 18px rgba(0,230,118,0.65); }
+  .card-top { display: flex; justify-content: space-between; align-items: flex-start; }
+  .card-ovr { font-size: 20px; font-weight: 900; line-height: 1; color: #fff; }
+  .card-pos { font-size: 10px; font-weight: 900; background: rgba(0,0,0,0.5); padding: 2px 5px; border-radius: 5px; color: var(--gold); }
+  .card-avatar { height: 42px; border-radius: 8px; background: rgba(255,255,255,0.06); display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 900; color: #fff; }
+  .card-name { font-size: 12px; font-weight: 900; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .card-nat { font-size: 10px; color: var(--muted); text-align: center; }
+  .card-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; font-size: 9px; background: rgba(0,0,0,0.35); padding: 4px; border-radius: 6px; text-align: center; }
+  .card-stats span b { color: var(--gold); }
+  .card-badge { position: absolute; top: -6px; right: 6px; background: var(--accent); color: #05180c; font-size: 9px; font-weight: 900; padding: 1px 6px; border-radius: 99px; }
+  .card-badge.sub { background: var(--blue); color: #fff; }
+  .card-action-btn { width: 100%; margin-top: 3px; border: none; border-radius: 7px; padding: 5px 4px; font-size: 10px; font-weight: 900; cursor: pointer; background: #00e676; color: #051b0d; }
+  .card-action-btn.to-bench { background: #29b6f6; color: #fff; }
+
+  /* FORMAÇÃO */
+  .formation-layout { display: flex; gap: 14px; flex-wrap: wrap; align-items: flex-start; }
+  .pitch-preview { flex: 1; min-width: 300px; height: 250px; background: repeating-linear-gradient(90deg, #1b6b2f 0 36px, #1f7a36 36px 72px); border: 3px solid #fff; border-radius: 10px; position: relative; overflow: hidden; }
+  .pitch-line-mid { position: absolute; top: 0; bottom: 0; left: 50%; width: 2px; background: rgba(255,255,255,0.7); }
+  .pitch-circle { position: absolute; top: 50%; left: 50%; width: 70px; height: 70px; border: 2px solid rgba(255,255,255,0.7); border-radius: 50%; transform: translate(-50%,-50%); }
+  .f-dot { position: absolute; transform: translate(-50%,-50%); background: rgba(7,18,12,0.88); border: 2px solid var(--gold); border-radius: 8px; padding: 2px 5px; text-align: center; font-size: 9px; font-weight: 800; color: #fff; min-width: 48px; }
+  .f-dot small { display: block; color: var(--accent); font-size: 8px; }
+
+  /* PACOTES */
+  .packs-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr)); gap: 12px; }
+  .pack-box { background: var(--panel); border: 2px solid var(--border); border-radius: 16px; padding: 14px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; }
+  .pack-box.gk-pack { border-color: var(--gold); background: linear-gradient(160deg, #332504, #0d1c14); box-shadow: 0 0 18px rgba(255,213,79,0.18); }
+  .pack-icon { font-size: 40px; }
+  .pack-title { font-size: 16px; font-weight: 900; color: var(--gold); }
+  .pack-desc { font-size: 11px; color: var(--muted); }
+  .pack-odds { font-size: 10px; color: #b9f6ca; background: rgba(0,0,0,0.35); padding: 4px 8px; border-radius: 8px; width: 100%; }
+
+  /* PARTIDA */
+  #screen-match { position: fixed; inset: 0; background: #041008; overflow: hidden; }
+  #match-hud { position: absolute; top: 6px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; background: rgba(5,16,10,0.85); border: 1px solid var(--border); padding: 4px 14px; border-radius: 99px; z-index: 20; font-weight: 900; font-size: 13px; }
+  .score-num { font-size: 17px; color: var(--gold); }
+  #btn-pause { position: absolute; top: 6px; right: 10px; z-index: 30; background: rgba(5,16,10,0.88); color: #fff; border: 1px solid var(--border); border-radius: 10px; padding: 6px 12px; font-weight: 900; font-size: 13px; cursor: pointer; }
+  #game-canvas { width: 100%; height: 100%; display: block; background: #145a28; touch-action: none; }
+
+  .controls-left { position: absolute; left: 16px; bottom: 16px; z-index: 25; width: 118px; height: 118px; touch-action: none; }
+  .joy-base { width: 100%; height: 100%; border-radius: 50%; background: rgba(255,255,255,0.12); border: 2px solid rgba(255,255,255,0.35); position: relative; }
+  .joy-stick { width: 48px; height: 48px; border-radius: 50%; background: rgba(0,230,118,0.75); border: 2px solid #fff; position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%); pointer-events: none; }
+  .controls-right { position: absolute; right: 12px; bottom: 12px; z-index: 25; display: grid; grid-template-columns: repeat(3, 56px); gap: 7px; touch-action: none; }
+  .ctrl-btn { width: 56px; height: 50px; border-radius: 12px; border: 2px solid rgba(255,255,255,0.4); background: rgba(7,18,12,0.72); color: #fff; font-size: 9px; font-weight: 900; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; cursor: pointer; touch-action: none; }
+  .ctrl-btn:active, .ctrl-btn.pressed { transform: scale(0.92); background: rgba(0,230,118,0.65); color: #04160b; }
+  .ctrl-btn.shoot { background: rgba(255,82,82,0.72); }
+  .ctrl-btn.pass { background: rgba(41,182,246,0.72); }
+  .ctrl-btn.cross { background: rgba(255,193,7,0.72); color: #1a1200; }
+  .ctrl-btn.dribble { background: rgba(171,71,188,0.72); }
+  .ctrl-btn.sprint { background: rgba(0,230,118,0.68); color: #04160b; }
+  .ctrl-btn.switch { background: rgba(255,255,255,0.22); }
+
+  #goal-banner { position: fixed; inset: 0; z-index: 40; display: none; align-items: center; justify-content: center; flex-direction: column; background: rgba(0,0,0,0.45); pointer-events: none; }
+  #goal-banner h1 { font-size: clamp(36px, 8vw, 68px); margin: 0; color: var(--gold); text-shadow: 0 0 24px rgba(255,213,79,0.9); animation: pop 0.4s ease; }
+  #goal-banner p { font-size: 20px; font-weight: 900; color: #fff; margin: 6px 0 0; }
+  @keyframes pop { 0% { transform: scale(0.5); } 100% { transform: scale(1); } }
+
+  .modal-backdrop { position: fixed; inset: 0; z-index: 60; background: rgba(0,0,0,0.78); display: none; align-items: center; justify-content: center; padding: 14px; }
+  .modal-backdrop.open { display: flex; }
+  .modal-card { background: var(--panel); border: 2px solid var(--border); border-radius: 18px; padding: 18px; width: 100%; max-width: 390px; text-align: center; display: flex; flex-direction: column; gap: 10px; max-height: 92vh; overflow-y: auto; }
+  .toast { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); background: #00e676; color: #05180c; font-weight: 900; font-size: 13px; padding: 8px 16px; border-radius: 99px; z-index: 1000; display: none; box-shadow: 0 6px 18px rgba(0,0,0,0.4); }
+  textarea.save-box { width: 100%; height: 92px; border-radius: 10px; border: 1px solid var(--border); background: #06120c; color: #00e676; padding: 8px; font-family: monospace; font-size: 11px; }
+  .stat-row { display: flex; align-items: center; justify-content: space-between; background: var(--panel2); padding: 8px 10px; border-radius: 10px; font-size: 13px; }
+  .bar-mini { flex: 1; height: 8px; background: #08150e; border-radius: 99px; margin: 0 10px; overflow: hidden; }
+  .bar-mini div { height: 100%; background: var(--accent); }
+  table.stats-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  table.stats-table th, table.stats-table td { border-bottom: 1px solid rgba(255,255,255,0.08); padding: 6px 4px; text-align: left; }
+  table.stats-table th { color: var(--gold); }
+</style>
+</head>
+<body>
+
+<div id="rotate-overlay">
+  <div class="phone-icon">📱</div>
+  <h2 style="margin:0 0 8px;color:#ffd54f;">Vire o seu iPhone na horizontal</h2>
+  <p style="margin:0;color:#9ec2ae;font-size:14px;">O FUTEBOL UP 2027 V8 foi feito para jogar com o celular deitado!</p>
+</div>
+
+<!-- 1. TELA DE CARREGAMENTO -->
+<section id="screen-loading" class="screen active">
+  <div class="loading-wrap">
+    <div class="ronaldinho-art" aria-label="Ronaldinho Gaúcho">
+      <svg viewBox="0 0 300 400" xmlns="http://www.w3.org/2000/svg">
+        <defs><radialGradient id="aura" cx="50%" cy="45%" r="50%"><stop offset="0%" stop-color="#ffd54f" stop-opacity="0.55"/><stop offset="100%" stop-color="#00e676" stop-opacity="0"/></radialGradient></defs>
+        <circle cx="150" cy="195" r="140" fill="url(#aura)"/>
+        <ellipse cx="150" cy="366" rx="78" ry="14" fill="rgba(0,0,0,0.45)"/>
+        <rect x="114" y="258" width="26" height="62" rx="10" fill="#8d5524"/>
+        <rect x="160" y="258" width="26" height="62" rx="10" fill="#8d5524"/>
+        <rect x="113" y="302" width="28" height="44" rx="6" fill="#ffffff"/>
+        <rect x="113" y="302" width="28" height="9" fill="#009c3b"/>
+        <rect x="159" y="302" width="28" height="44" rx="6" fill="#ffffff"/>
+        <rect x="159" y="302" width="28" height="9" fill="#009c3b"/>
+        <ellipse cx="122" cy="350" rx="22" ry="11" fill="#1b1b1b"/>
+        <ellipse cx="176" cy="350" rx="22" ry="11" fill="#1b1b1b"/>
+        <path d="M102 222 L198 222 L205 276 L156 276 L150 250 L144 276 L95 276 Z" fill="#002776"/>
+        <path d="M98 145 Q66 175 74 205" stroke="#8d5524" stroke-width="22" stroke-linecap="round" fill="none"/>
+        <path d="M202 145 Q234 165 224 198" stroke="#8d5524" stroke-width="22" stroke-linecap="round" fill="none"/>
+        <path d="M98 134 Q150 120 202 134 L198 226 L102 226 Z" fill="#ffdf00"/>
+        <path d="M126 130 Q150 148 174 130" fill="none" stroke="#009c3b" stroke-width="7"/>
+        <text x="150" y="196" text-anchor="middle" font-size="44" font-weight="900" fill="#009c3b" font-family="Arial">10</text>
+        <rect x="137" y="108" width="26" height="28" fill="#8d5524"/>
+        <path d="M104 72 Q96 116 112 134 L188 134 Q204 116 196 72 Z" fill="#18120e"/>
+        <ellipse cx="150" cy="84" rx="34" ry="38" fill="#8d5524"/>
+        <path d="M114 78 Q112 40 150 38 Q188 40 186 78 Z" fill="#18120e"/>
+        <path d="M116 66 Q150 56 184 66" stroke="#111" stroke-width="6" fill="none"/>
+        <path d="M116 66 Q150 56 184 66" stroke="#ffd54f" stroke-width="2" fill="none"/>
+        <circle cx="136" cy="82" r="4" fill="#111"/><circle cx="164" cy="82" r="4" fill="#111"/>
+        <path d="M134 96 Q150 112 166 96 Z" fill="#fff"/>
+        <circle cx="204" cy="346" r="22" fill="#fff" stroke="#111" stroke-width="3"/>
+        <polygon points="204,332 213,339 210,350 198,350 195,339" fill="#111"/>
+      </svg>
+    </div>
+    <div class="loading-info">
+      <div class="game-subtitle">NOVA ATUALIZAÇÃO V8</div>
+      <h1 class="game-title">FUTEBOL UP 2027</h1>
+      <div class="creator-badge">Criado por Rennan Ronaldo Silva de Oliveira</div>
+      <div class="slogan">⚽ FUTEBOL É VIDA! ⚽</div>
+      <div class="progress-box"><div class="progress-fill" id="load-bar"></div></div>
+      <div class="progress-text" id="load-pct">0%</div>
+      <button id="btn-start-game" class="btn btn-gold btn-lg" style="display:none;" onclick="goScreen('menu')">▶ JOGAR</button>
+    </div>
+  </div>
+</section>
+
+<!-- 2. MENU PRINCIPAL -->
+<section id="screen-menu" class="screen">
+  <div class="topbar">
+    <div class="topbar-left"><span class="brand-mini">⚽ FUTEBOL UP 2027 V8</span></div>
+    <div class="currencies">
+      <div class="pill">🪙 <span id="hud-coins">0</span></div>
+      <div class="pill">⭐ <span id="hud-pts">0</span> PTS</div>
+      <div class="pill">📋 <span id="hud-form">4-3-3</span></div>
+    </div>
+  </div>
+  <div class="menu-body">
+    <div class="menu-hero">
+      <h1>FUTEBOL UP 2027 V8</h1>
+      <p>Novos Pacotes de Goleiros + Troca Fácil de Titulares</p>
+    </div>
+    <div class="menu-grid">
+      <div class="menu-tile primary" onclick="startMatch()"><span class="ico">⚽</span><span>JOGAR</span></div>
+      <div class="menu-tile" onclick="openSquad()"><span class="ico">👥</span><span>ELENCO</span></div>
+      <div class="menu-tile" onclick="openFormation()"><span class="ico">📐</span><span>FORMAÇÃO</span></div>
+      <div class="menu-tile" onclick="goScreen('packs')"><span class="ico">🎁</span><span>PACOTES</span></div>
+      <div class="menu-tile" onclick="openStats()"><span class="ico">📊</span><span>ESTATÍSTICAS</span></div>
+      <div class="menu-tile" onclick="openEvolve()"><span class="ico">⬆️</span><span>EVOLUIR</span></div>
+      <div class="menu-tile" onclick="openSave()"><span class="ico">💾</span><span>SALVAR</span></div>
+      <div class="menu-tile" onclick="openSave()"><span class="ico">📥</span><span>CARREGAR</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- 3. ELENCO COM TROCA SUPER FÁCIL -->
+<section id="screen-squad" class="screen">
+  <div class="topbar">
+    <div class="topbar-left">
+      <button class="btn btn-dark btn-sm" onclick="goScreen('menu')">⬅ MENU</button>
+      <span class="brand-mini">👥 ELENCO E TROCAS FÁCEIS</span>
+    </div>
+    <div class="currencies">
+      <button class="btn btn-gold btn-sm" onclick="autoBestLineup()">⚡ MELHOR TIME AUTO</button>
+      <div class="pill">Titulares: <span id="count-starters">11</span>/11</div>
+    </div>
+  </div>
+  <div class="page-body">
+    <div style="font-size:12px;color:var(--muted);">
+      💡 <b>Como trocar:</b> Clique em <b>"COLOCAR DE TITULAR"</b> em qualquer reserva para ele entrar na hora no lugar do titular mais fraco da posição — ou toque em <b>2 cartas</b> para escolher exatamente quem sai e quem entra!
+    </div>
+    <div id="swap-banner" style="display:none;background:rgba(0,230,118,0.18);border:1px solid var(--accent);padding:7px 10px;border-radius:8px;font-size:12px;font-weight:800;"></div>
+    <div class="section-title">TITULARES (11 em campo)</div>
+    <div class="cards-grid" id="grid-starters"></div>
+    <div class="section-title">BANCO DE RESERVAS (seus craques tirados nos pacotes ficam aqui)</div>
+    <div class="cards-grid" id="grid-bench"></div>
+  </div>
+</section>
+
+<!-- 4. FORMAÇÃO -->
+<section id="screen-formation" class="screen">
+  <div class="topbar">
+    <div class="topbar-left">
+      <button class="btn btn-dark btn-sm" onclick="goScreen('menu')">⬅ MENU</button>
+      <span class="brand-mini">📐 FORMAÇÃO TÁTICA</span>
+    </div>
+  </div>
+  <div class="page-body">
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <button class="btn btn-gold btn-sm" onclick="setFormation('4-3-3')">4-3-3 (Ofensivo)</button>
+      <button class="btn btn-blue btn-sm" onclick="setFormation('4-4-2')">4-4-2 (Equilibrado)</button>
+      <button class="btn btn-purple btn-sm" onclick="setFormation('3-5-2')">3-5-2 (Meio-Campo)</button>
+    </div>
+    <div class="formation-layout">
+      <div class="pitch-preview" id="formation-preview">
+        <div class="pitch-line-mid"></div>
+        <div class="pitch-circle"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 5. PACOTES -->
+<section id="screen-packs" class="screen">
+  <div class="topbar">
+    <div class="topbar-left">
+      <button class="btn btn-dark btn-sm" onclick="goScreen('menu')">⬅ MENU</button>
+      <span class="brand-mini">🎁 PACOTES DE CARTAS</span>
+    </div>
+    <div class="currencies"><div class="pill">🪙 <span id="pack-coins">0</span></div></div>
+  </div>
+  <div class="page-body">
+    <div class="packs-grid">
+      <div class="pack-box gk-pack">
+        <div class="pack-icon">🧤</div>
+        <div class="pack-title">LENDAS DO GOL</div>
+        <div class="pack-desc">Os melhores goleiros do mundo + <b>Anderson Picanha (65)</b> bem fácil de sair!</div>
+        <div class="pack-odds">
+          <b>Anderson Picanha (65): 40%</b><br>
+          Alisson, Ter Stegen, Courtois, Neuer, Dida, Buffon: 52%<br>
+          <b>UNAI SIMÓN (99): 8%</b>
+        </div>
+        <div class="pill">🪙 350 moedas</div>
+        <button class="btn btn-gold btn-sm" onclick="buyPack('goleiros')">ABRIR LENDAS DO GOL</button>
+      </div>
+      <div class="pack-box">
+        <div class="pack-icon">📦</div>
+        <div class="pack-title">Pacote Bronze</div>
+        <div class="pack-desc">Jogadores comuns e raros (incluindo Anderson Picanha!).</div>
+        <div class="pill">🪙 200 moedas</div>
+        <button class="btn btn-sm" onclick="buyPack('bronze')">COMPRAR</button>
+      </div>
+      <div class="pack-box">
+        <div class="pack-icon">🥇</div>
+        <div class="pack-title">Pacote Ouro</div>
+        <div class="pack-desc">Alta chance de jogadores fortes, épicos e ídolos.</div>
+        <div class="pill">🪙 500 moedas</div>
+        <button class="btn btn-gold btn-sm" onclick="buyPack('ouro')">COMPRAR</button>
+      </div>
+      <div class="pack-box" style="border-color:var(--purple);">
+        <div class="pack-icon">🌟</div>
+        <div class="pack-title">Pacote Especial</div>
+        <div class="pack-desc">Chance de tirar <b>Ronaldinho Gaúcho (99)</b>, <b>Neymar (98)</b> e <b>Unai Simón (99)</b>!</div>
+        <div class="pill">🪙 900 moedas</div>
+        <button class="btn btn-purple btn-sm" onclick="buyPack('especial')">COMPRAR</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 6. ESTATÍSTICAS -->
+<section id="screen-stats" class="screen">
+  <div class="topbar">
+    <div class="topbar-left">
+      <button class="btn btn-dark btn-sm" onclick="goScreen('menu')">⬅ MENU</button>
+      <span class="brand-mini">📊 ESTATÍSTICAS</span>
+    </div>
+  </div>
+  <div class="page-body">
+    <div class="currencies" style="flex-wrap:wrap;">
+      <div class="pill">🎮 Partidas: <span id="st-matches">0</span></div>
+      <div class="pill">✅ Vitórias: <span id="st-wins">0</span></div>
+      <div class="pill">🤝 Empates: <span id="st-draws">0</span></div>
+      <div class="pill">❌ Derrotas: <span id="st-losses">0</span></div>
+      <div class="pill">⚽ Gols Pró: <span id="st-gf">0</span></div>
+      <div class="pill">🥅 Gols Contra: <span id="st-ga">0</span></div>
+    </div>
+    <div class="section-title">Artilharia e Pontos Individuais</div>
+    <table class="stats-table">
+      <thead><tr><th>Jogador</th><th>Pos</th><th>GER</th><th>Gols</th><th>Pts Indiv.</th></tr></thead>
+      <tbody id="stats-tbody"></tbody>
+    </table>
+  </div>
+</section>
+
+<!-- 7. EVOLUIR -->
+<section id="screen-evolve" class="screen">
+  <div class="topbar">
+    <div class="topbar-left">
+      <button class="btn btn-dark btn-sm" onclick="goScreen('menu')">⬅ MENU</button>
+      <span class="brand-mini">⬆️ EVOLUIR JOGADORES</span>
+    </div>
+    <div class="currencies"><div class="pill">⭐ Pontos do Time: <span id="ev-team-pts">0</span></div></div>
+  </div>
+  <div class="page-body">
+    <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-start;">
+      <div style="flex:1;min-width:220px;">
+        <div class="section-title">Escolha um jogador</div>
+        <select id="evolve-select" style="width:100%;padding:8px;border-radius:10px;background:#122d1f;color:#fff;border:1px solid var(--border);margin-bottom:10px;" onchange="renderEvolvePanel()"></select>
+        <div id="evolve-card-holder"></div>
+      </div>
+      <div style="flex:1.4;min-width:260px;" id="evolve-stats-holder"></div>
+    </div>
+  </div>
+</section>
+
+<!-- 8. SALVAR / CARREGAR -->
+<section id="screen-save" class="screen">
+  <div class="topbar">
+    <div class="topbar-left">
+      <button class="btn btn-dark btn-sm" onclick="goScreen('menu')">⬅ MENU</button>
+      <span class="brand-mini">💾 SALVAR / CARREGAR</span>
+    </div>
+  </div>
+  <div class="page-body" style="max-width:620px;margin:0 auto;width:100%;">
+    <div class="section-title">SALVAR (Copiar código para o Notas do iPhone)</div>
+    <textarea id="save-code-out" class="save-box" readonly></textarea>
+    <div style="display:flex;gap:8px;">
+      <button class="btn btn-gold btn-sm" onclick="generateSaveCode()">🔄 Gerar Código</button>
+      <button class="btn btn-sm" onclick="copySaveCode()">📋 Copiar Código</button>
+    </div>
+    <div class="section-title" style="margin-top:12px;">CARREGAR (Colar código salvo)</div>
+    <textarea id="save-code-in" class="save-box" placeholder="Cole seu código aqui..."></textarea>
+    <div style="display:flex;gap:8px;">
+      <button class="btn btn-blue btn-sm" onclick="importSaveCode()">📥 Carregar Código</button>
+    </div>
+  </div>
+</section>
+
+<!-- 9. PARTIDA -->
+<section id="screen-match" class="screen">
+  <div id="match-hud">
+    <span style="color:#00e676;">SEU TIME</span>
+    <span class="score-num" id="hud-score-a">0</span>
+    <span>-</span>
+    <span class="score-num" id="hud-score-b">0</span>
+    <span style="color:#ff8a80;">CPU</span>
+    <span style="margin-left:8px;color:#ffd54f;" id="hud-timer">00:00</span>
+  </div>
+  <button id="btn-pause" onclick="togglePause(true)">⏸ PAUSA</button>
+  <canvas id="game-canvas"></canvas>
+
+  <div class="controls-left" id="joystick-zone">
+    <div class="joy-base"><div class="joy-stick" id="joy-stick"></div></div>
+  </div>
+  <div class="controls-right">
+    <div class="ctrl-btn switch" id="btn-switch">🔄<span>TROCAR</span></div>
+    <div class="ctrl-btn dribble" id="btn-dribble">⚡<span>DRIBLE</span></div>
+    <div class="ctrl-btn sprint" id="btn-sprint">🏃<span>CORRER</span></div>
+    <div class="ctrl-btn cross" id="btn-cross">🎯<span>CRUZAR</span></div>
+    <div class="ctrl-btn pass" id="btn-pass">➡️<span>PASSE</span></div>
+    <div class="ctrl-btn shoot" id="btn-shoot">🔥<span>CHUTE</span></div>
+  </div>
+  <div id="goal-banner"><h1 id="goal-title">GOOOOOL!</h1><p id="goal-scorer"></p></div>
+</section>
+
+<!-- MODAL PAUSA -->
+<div class="modal-backdrop" id="modal-pause">
+  <div class="modal-card">
+    <h2 style="margin:0;color:var(--gold);">⏸ JOGO PAUSADO</h2>
+    <button class="btn" onclick="togglePause(false)">1. RETOMAR</button>
+    <button class="btn btn-gold" onclick="togglePause(false); startMatch();">2. REINICIAR JOGO</button>
+    <button class="btn btn-blue" onclick="exitMatchToMenu()">3. MENU PRINCIPAL</button>
+    <button class="btn btn-danger" onclick="exitMatchToMenu()">4. SAIR</button>
+  </div>
+</div>
+
+<!-- MODAL PACOTE ABERTO -->
+<div class="modal-backdrop" id="modal-pack">
+  <div class="modal-card">
+    <h2 style="margin:0;color:var(--gold);">🎉 CARTA RECEBIDA!</h2>
+    <div id="pack-result-card" style="display:flex;justify-content:center;"></div>
+    <div id="pack-result-msg" style="font-size:12px;color:var(--accent);font-weight:800;"></div>
+    <button class="btn" id="btn-pack-put-starter" style="display:none;" onclick="putLastPackCardInStarter()">⚡ COLOCAR DE TITULAR AGORA</button>
+    <button class="btn btn-gold" onclick="closeModal('modal-pack')">CONTINUAR</button>
+  </div>
+</div>
+
+<!-- MODAL FIM DE JOGO -->
+<div class="modal-backdrop" id="modal-gameover">
+  <div class="modal-card">
+    <h2 style="margin:0;color:var(--gold);" id="go-result-title">FIM DE JOGO</h2>
+    <div style="font-size:26px;font-weight:900;" id="go-score">0 - 0</div>
+    <div id="go-rewards" style="font-size:13px;color:var(--accent);line-height:1.5;"></div>
+    <button class="btn btn-gold" onclick="closeModal('modal-gameover'); startMatch();">JOGAR NOVAMENTE</button>
+    <button class="btn btn-blue" onclick="closeModal('modal-gameover'); goScreen('menu');">MENU PRINCIPAL</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const SAVE_KEY = 'futebol_up_2027_v8_save';
+const FORMATIONS = {
+  '4-3-3': [
+    { pos:'GOL', x:0.06, y:0.50 },
+    { pos:'ZAG', x:0.19, y:0.18 }, { pos:'ZAG', x:0.18, y:0.38 }, { pos:'ZAG', x:0.18, y:0.62 }, { pos:'ZAG', x:0.19, y:0.82 },
+    { pos:'MEI', x:0.34, y:0.25 }, { pos:'MEI', x:0.32, y:0.50 }, { pos:'MEI', x:0.34, y:0.75 },
+    { pos:'ATA', x:0.46, y:0.20 }, { pos:'ATA', x:0.48, y:0.50 }, { pos:'ATA', x:0.46, y:0.80 }
+  ],
+  '4-4-2': [
+    { pos:'GOL', x:0.06, y:0.50 },
+    { pos:'ZAG', x:0.19, y:0.18 }, { pos:'ZAG', x:0.18, y:0.38 }, { pos:'ZAG', x:0.18, y:0.62 }, { pos:'ZAG', x:0.19, y:0.82 },
+    { pos:'MEI', x:0.33, y:0.18 }, { pos:'MEI', x:0.32, y:0.39 }, { pos:'MEI', x:0.32, y:0.61 }, { pos:'MEI', x:0.33, y:0.82 },
+    { pos:'ATA', x:0.46, y:0.34 }, { pos:'ATA', x:0.46, y:0.66 }
+  ],
+  '3-5-2': [
+    { pos:'GOL', x:0.06, y:0.50 },
+    { pos:'ZAG', x:0.18, y:0.26 }, { pos:'ZAG', x:0.17, y:0.50 }, { pos:'ZAG', x:0.18, y:0.74 },
+    { pos:'MEI', x:0.31, y:0.14 }, { pos:'MEI', x:0.30, y:0.33 }, { pos:'MEI', x:0.29, y:0.50 }, { pos:'MEI', x:0.30, y:0.67 }, { pos:'MEI', x:0.31, y:0.86 },
+    { pos:'ATA', x:0.46, y:0.34 }, { pos:'ATA', x:0.46, y:0.66 }
+  ]
+};
+
+function makePlayer(id, name, nat, pos, ovr, rarity, stats) {
+  return {
+    id, name, nat, pos, ovr, rarity,
+    stats: stats || {
+      vel: Math.min(99, ovr + (pos==='ATA'?3:0)),
+      chu: Math.min(99, ovr + (pos==='ATA'?4:-4)),
+      pas: Math.min(99, ovr + (pos==='MEI'?4:0)),
+      dri: Math.min(99, ovr + (pos==='ATA'?2:0)),
+      def: Math.min(99, ovr + (pos==='ZAG'?5:-5)),
+      for: Math.min(99, ovr),
+      ref: pos==='GOL' ? Math.min(99, ovr + 4) : 30
+    },
+    goals: 0, pts: 0
+  };
+}
+function calcOvr(p) {
+  const s = p.stats;
+  if (p.pos === 'GOL') return Math.round(s.ref*0.5 + s.def*0.2 + s.for*0.15 + s.pas*0.15);
+  if (p.pos === 'ZAG') return Math.round(s.def*0.4 + s.for*0.25 + s.vel*0.15 + s.pas*0.2);
+  if (p.pos === 'MEI') return Math.round(s.pas*0.35 + s.dri*0.25 + s.vel*0.15 + s.chu*0.15 + s.def*0.1);
+  return Math.round(s.chu*0.35 + s.vel*0.25 + s.dri*0.25 + s.for*0.15);
+}
+
+function createInitialState() {
+  const roster = [
+    makePlayer('p1', 'Carlos', 'BR', 'GOL', 42, 'comum'),
+    makePlayer('p2', 'Lucas', 'BR', 'ZAG', 40, 'comum'),
+    makePlayer('p3', 'Mateus', 'BR', 'ZAG', 41, 'comum'),
+    makePlayer('p4', 'Rafael', 'BR', 'ZAG', 40, 'comum'),
+    makePlayer('p5', 'Pedro', 'BR', 'ZAG', 41, 'comum'),
+    makePlayer('p6', 'José', 'BR', 'MEI', 40, 'comum'),
+    makePlayer('p7', 'Gabriel', 'BR', 'MEI', 42, 'comum'),
+    makePlayer('p8', 'Bruno', 'BR', 'MEI', 41, 'comum'),
+    makePlayer('p9', 'Messi', 'AR', 'ATA', 45, 'comum'),
+    makePlayer('p10', 'Cristiano Ronaldo', 'PT', 'ATA', 45, 'comum'),
+    makePlayer('p11', 'Ronaldo', 'BR', 'ATA', 42, 'comum'),
+    makePlayer('p12', 'Tiago', 'BR', 'GOL', 39, 'comum'),
+    makePlayer('p13', 'Felipe', 'BR', 'ZAG', 39, 'comum'),
+    makePlayer('p14', 'Diego', 'BR', 'MEI', 40, 'comum'),
+    makePlayer('p15', 'Vitor', 'BR', 'ATA', 40, 'comum')
+  ];
+  return {
+    coins: 700,
+    teamPts: 5,
+    formation: '4-3-3',
+    roster,
+    starters: ['p1','p2','p3','p4','p5','p6','p7','p8','p9','p10','p11'],
+    bench: ['p12','p13','p14','p15'],
+    stats: { matches:0, wins:0, draws:0, losses:0, gf:0, ga:0 }
+  };
+}
+
+const CARD_POOL = {
+  bronze: [
+    makePlayer('b1','Igor Silva','BR','ZAG',58,'comum'),
+    makePlayer('b2','Henrique','BR','MEI',60,'comum'),
+    makePlayer('b3','Anderson Picanha','BR','GOL',65,'comum'),
+    makePlayer('b4','Caio','BR','ATA',62,'comum'),
+    makePlayer('b5','Rodrigo','BR','MEI',64,'comum'),
+    makePlayer('b6','Léo Pereira','BR','ZAG',66,'rara')
+  ],
+  ouro: [
+    makePlayer('o1','Vinícius Jr','BR','ATA',88,'epica'),
+    makePlayer('o2','Mbappé','FR','ATA',90,'epica'),
+    makePlayer('o3','Bellingham','EN','MEI',87,'epica'),
+    makePlayer('o4','De Bruyne','BE','MEI',89,'epica'),
+    makePlayer('o5','Van Dijk','NL','ZAG',88,'epica'),
+    makePlayer('o6','Marquinhos','BR','ZAG',85,'rara'),
+    makePlayer('o7','Rodrygo','BR','ATA',84,'rara'),
+    makePlayer('o8','Bruno Guimarães','BR','MEI',83,'rara')
+  ],
+  goleiros_top: [
+    makePlayer('g_ts','Ter Stegen','DE','GOL',86,'rara'),
+    makePlayer('g_al','Alisson','BR','GOL',89,'epica'),
+    makePlayer('g_co','Courtois','BE','GOL',90,'epica'),
+    makePlayer('g_ne','Neuer','DE','GOL',91,'epica'),
+    makePlayer('g_di','Dida','BR','GOL',92,'especial'),
+    makePlayer('g_bu','Buffon','IT','GOL',93,'especial'),
+    makePlayer('g_ca','Casillas','ES','GOL',94,'especial'),
+    makePlayer('g_ya','Yashin','RU','GOL',96,'especial')
+  ],
+  anderson_picanha: makePlayer('g_ap','Anderson Picanha','BR','GOL',65,'comum',{vel:55,chu:45,pas:62,dri:48,def:66,for:64,ref:70}),
+  unai_simon: makePlayer('g_us','UNAI SIMÓN','ES','GOL',99,'especial',{vel:72,chu:55,pas:88,dri:66,def:99,for:94,ref:99}),
+  especial: [
+    makePlayer('s_ny','Neymar','BR','ATA',98,'especial',{vel:97,chu:96,pas:98,dri:99,def:45,for:78,ref:30}),
+    makePlayer('s_rg','Ronaldinho Gaúcho','BR','MEI',99,'especial',{vel:98,chu:97,pas:99,dri:99,def:55,for:85,ref:30}),
+    makePlayer('g_us','UNAI SIMÓN','ES','GOL',99,'especial',{vel:72,chu:55,pas:88,dri:66,def:99,for:94,ref:99}),
+    makePlayer('o1','Vinícius Jr','BR','ATA',88,'epica'),
+    makePlayer('o2','Mbappé','FR','ATA',90,'epica')
+  ]
+};
+
+let state = loadStateFromLocal() || createInitialState();
+let swapSelectedId = null;
+let lastPackCardId = null;
+
+function saveStateAuto() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch(e){} }
+function loadStateFromLocal() { try { const r = localStorage.getItem(SAVE_KEY); return r ? JSON.parse(r) : null; } catch(e){ return null; } }
+function getPlayerById(id) { return state.roster.find(p => p.id === id); }
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg; el.style.display = 'block';
+  clearTimeout(window._toastT);
+  window._toastT = setTimeout(() => el.style.display = 'none', 2500);
+}
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+function goScreen(name) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen-' + name).classList.add('active');
+  updateHUD();
+}
+function updateHUD() {
+  document.getElementById('hud-coins').textContent = state.coins;
+  document.getElementById('hud-pts').textContent = state.teamPts;
+  document.getElementById('hud-form').textContent = state.formation;
+  document.getElementById('pack-coins').textContent = state.coins;
+  document.getElementById('ev-team-pts').textContent = state.teamPts;
+}
+
+(function initLoading() {
+  let pct = 0;
+  const bar = document.getElementById('load-bar');
+  const txt = document.getElementById('load-pct');
+  const btn = document.getElementById('btn-start-game');
+  const interval = setInterval(() => {
+    pct += 1; bar.style.width = pct + '%'; txt.textContent = pct + '%';
+    if (pct >= 100) { clearInterval(interval); txt.textContent = '100% - PRONTO!'; btn.style.display = 'inline-block'; }
+  }, 100);
+})();
+
+function renderCardHTML(p, badgeText, badgeClass, onclickStr, selected, actionBtnHTML) {
+  const initials = p.name.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase();
+  const s = p.stats;
+  const statGrid = p.pos === 'GOL'
+    ? `<span>REF <b>${s.ref}</b></span><span>DEF <b>${s.def}</b></span><span>FOR <b>${s.for}</b></span>
+       <span>PAS <b>${s.pas}</b></span><span>VEL <b>${s.vel}</b></span><span>CHU <b>${s.chu}</b></span>`
+    : `<span>VEL <b>${s.vel}</b></span><span>CHU <b>${s.chu}</b></span><span>PAS <b>${s.pas}</b></span>
+       <span>DRI <b>${s.dri}</b></span><span>DEF <b>${s.def}</b></span><span>FOR <b>${s.for}</b></span>`;
+  return `
+  <div class="player-card rarity-${p.rarity} ${selected?'card-selected':''}" ${onclickStr?`onclick="${onclickStr}"`:''}>
+    ${badgeText?`<div class="card-badge ${badgeClass||''}">${badgeText}</div>`:''}
+    <div class="card-top"><div class="card-ovr">${p.ovr}</div><div class="card-pos">${p.pos}</div></div>
+    <div class="card-avatar">${initials}</div>
+    <div class="card-name">${p.name}</div>
+    <div class="card-nat">${p.nat} • ⭐ ${p.pts} pts • ⚽ ${p.goals}</div>
+    <div class="card-stats">${statGrid}</div>
+    ${actionBtnHTML || ''}
+  </div>`;
+}
+
+// ===================== ELENCO E TROCA RÁPIDA =====================
+function openSquad() { swapSelectedId = null; renderSquad(); goScreen('squad'); }
+function renderSquad() {
+  document.getElementById('count-starters').textContent = state.starters.length;
+  const gs = document.getElementById('grid-starters');
+  const gb = document.getElementById('grid-bench');
+  gs.innerHTML = state.starters.map(id => {
+    const p = getPlayerById(id);
+    if (!p) return '';
+    const act = `<button class="card-action-btn to-bench" onclick="event.stopPropagation(); selectForSwap('${p.id}')">TROCAR ESTE</button>`;
+    return renderCardHTML(p, 'TITULAR', '', `selectForSwap('${p.id}')`, swapSelectedId===p.id, act);
+  }).join('');
+  gb.innerHTML = state.bench.map(id => {
+    const p = getPlayerById(id);
+    if (!p) return '';
+    const act = `<button class="card-action-btn" onclick="event.stopPropagation(); quickPromote('${p.id}')">⬆ COLOCAR TITULAR</button>`;
+    return renderCardHTML(p, 'RESERVA', 'sub', `selectForSwap('${p.id}')`, swapSelectedId===p.id, act);
+  }).join('');
+  const ban = document.getElementById('swap-banner');
+  if (swapSelectedId) {
+    const sel = getPlayerById(swapSelectedId);
+    ban.style.display = 'block';
+    ban.textContent = `Selecionado: ${sel.name} (${sel.pos} ${sel.ovr}). Agora toque em outro jogador para trocar!`;
+  } else ban.style.display = 'none';
+}
+
+function quickPromote(benchId) {
+  const bIdx = state.bench.indexOf(benchId);
+  const sub = getPlayerById(benchId);
+  if (bIdx === -1 || !sub) return;
+  // Acha o titular mais fraco da mesma posição; se não houver, o titular mais fraco geral
+  let targetStarterIdx = -1;
+  let worstOvr = 999;
+  state.starters.forEach((sid, i) => {
+    const sp = getPlayerById(sid);
+    if (sp && sp.pos === sub.pos && sp.ovr < worstOvr) {
+      worstOvr = sp.ovr; targetStarterIdx = i;
+    }
+  });
+  if (targetStarterIdx === -1) {
+    state.starters.forEach((sid, i) => {
+      const sp = getPlayerById(sid);
+      if (sp && sp.ovr < worstOvr) { worstOvr = sp.ovr; targetStarterIdx = i; }
+    });
+  }
+  const outId = state.starters[targetStarterIdx];
+  const outP = getPlayerById(outId);
+  state.starters[targetStarterIdx] = benchId;
+  state.bench[bIdx] = outId;
+  swapSelectedId = null;
+  saveStateAuto();
+  renderSquad();
+  showToast(`${sub.name} entrou de titular no lugar de ${outP.name}!`);
+}
+
+function autoBestLineup() {
+  const all = [...state.roster];
+  const chosen = new Set();
+  const newStarters = [];
+  const slots = FORMATIONS[state.formation] || FORMATIONS['4-3-3'];
+  slots.forEach(sl => {
+    const candidates = all.filter(p => !chosen.has(p.id) && p.pos === sl.pos).sort((a,b) => b.ovr - a.ovr);
+    const pick = candidates[0] || all.filter(p => !chosen.has(p.id)).sort((a,b) => b.ovr - a.ovr)[0];
+    if (pick) { chosen.add(pick.id); newStarters.push(pick.id); }
+  });
+  state.starters = newStarters;
+  state.bench = all.filter(p => !chosen.has(p.id)).map(p => p.id);
+  swapSelectedId = null;
+  saveStateAuto();
+  renderSquad();
+  showToast('Melhor time escalado automaticamente!');
+}
+
+function selectForSwap(id) {
+  if (!swapSelectedId) { swapSelectedId = id; renderSquad(); return; }
+  if (swapSelectedId === id) { swapSelectedId = null; renderSquad(); return; }
+  const idxA_s = state.starters.indexOf(swapSelectedId);
+  const idxA_b = state.bench.indexOf(swapSelectedId);
+  const idxB_s = state.starters.indexOf(id);
+  const idxB_b = state.bench.indexOf(id);
+  if (idxA_s !== -1 && idxB_b !== -1) { state.starters[idxA_s] = id; state.bench[idxB_b] = swapSelectedId; }
+  else if (idxA_b !== -1 && idxB_s !== -1) { state.bench[idxA_b] = id; state.starters[idxB_s] = swapSelectedId; }
+  else if (idxA_s !== -1 && idxB_s !== -1) { [state.starters[idxA_s], state.starters[idxB_s]] = [state.starters[idxB_s], state.starters[idxA_s]]; }
+  swapSelectedId = null;
+  saveStateAuto();
+  renderSquad();
+  showToast('Troca realizada!');
+}
+
+// ===================== FORMAÇÃO =====================
+function openFormation() { renderFormation(); goScreen('formation'); }
+function setFormation(f) { state.formation = f; saveStateAuto(); updateHUD(); renderFormation(); showToast('Formação alterada para ' + f); }
+function renderFormation() {
+  const prev = document.getElementById('formation-preview');
+  prev.innerHTML = '<div class="pitch-line-mid"></div><div class="pitch-circle"></div>';
+  FORMATIONS[state.formation].forEach((sl, i) => {
+    const p = getPlayerById(state.starters[i]);
+    const el = document.createElement('div');
+    el.className = 'f-dot';
+    el.style.left = (sl.x * 100) + '%'; el.style.top = (sl.y * 100) + '%';
+    el.innerHTML = `${p ? p.name.split(' ')[0] : 'Vazio'}<small>${sl.pos} ${p?p.ovr:''}</small>`;
+    prev.appendChild(el);
+  });
+}
+
+// ===================== PACOTES (GOLEIROS COM PROBABILIDADE REAL) =====================
+function buyPack(type) {
+  const prices = { bronze:200, ouro:500, goleiros:350, especial:900 };
+  const cost = prices[type];
+  if (state.coins < cost) { showToast('Moedas insuficientes! Jogue partidas para ganhar.'); return; }
+  state.coins -= cost;
+
+  let pick;
+  if (type === 'goleiros') {
+    const r = Math.random();
+    if (r < 0.40) pick = CARD_POOL.anderson_picanha; // 40% - mais fácil de vir!
+    else if (r < 0.92) pick = CARD_POOL.goleiros_top[Math.floor(Math.random() * CARD_POOL.goleiros_top.length)]; // 52% melhores goleiros
+    else pick = CARD_POOL.unai_simon; // 8% raro!
+  } else {
+    const pool = CARD_POOL[type];
+    pick = pool[Math.floor(Math.random() * pool.length)];
+  }
+
+  const existing = state.roster.find(p => p.name === pick.name && p.pos === pick.pos);
+  let msg = '';
+  const btnPromote = document.getElementById('btn-pack-put-starter');
+  if (existing) {
+    const bonusPts = pick.rarity === 'especial' ? 10 : 4;
+    const bonusCoins = Math.round(cost * 0.25);
+    existing.pts += bonusPts; state.coins += bonusCoins;
+    msg = `Carta repetida! +${bonusPts} pts para ${existing.name} e +${bonusCoins} moedas!`;
+    if (state.bench.includes(existing.id)) {
+      lastPackCardId = existing.id;
+      btnPromote.style.display = 'inline-block';
+    } else btnPromote.style.display = 'none';
+  } else {
+    const newCard = JSON.parse(JSON.stringify(pick));
+    newCard.id = 'c_' + Date.now() + '_' + Math.floor(Math.random()*999);
+    state.roster.push(newCard);
+    state.bench.push(newCard.id);
+    lastPackCardId = newCard.id;
+    msg = `Nova carta adicionada! Quer colocar de titular agora?`;
+    btnPromote.style.display = 'inline-block';
+  }
+  saveStateAuto();
+  updateHUD();
+  document.getElementById('pack-result-card').innerHTML = renderCardHTML(pick, pick.rarity.toUpperCase(), '', '', false);
+  document.getElementById('pack-result-msg').textContent = msg;
+  document.getElementById('modal-pack').classList.add('open');
+}
+
+function putLastPackCardInStarter() {
+  if (lastPackCardId && state.bench.includes(lastPackCardId)) {
+    quickPromote(lastPackCardId);
+  }
+  closeModal('modal-pack');
+}
+
+// ===================== ESTATÍSTICAS =====================
+function openStats() {
+  document.getElementById('st-matches').textContent = state.stats.matches;
+  document.getElementById('st-wins').textContent = state.stats.wins;
+  document.getElementById('st-draws').textContent = state.stats.draws;
+  document.getElementById('st-losses').textContent = state.stats.losses;
+  document.getElementById('st-gf').textContent = state.stats.gf;
+  document.getElementById('st-ga').textContent = state.stats.ga;
+  const sorted = [...state.roster].sort((a,b) => b.goals - a.goals || b.ovr - a.ovr);
+  document.getElementById('stats-tbody').innerHTML = sorted.map(p => `<tr><td>${p.name}</td><td>${p.pos}</td><td><b>${p.ovr}</b></td><td>${p.goals}</td><td>${p.pts}</td></tr>`).join('');
+  goScreen('stats');
+}
+
+// ===================== EVOLUIR =====================
+function openEvolve() {
+  document.getElementById('evolve-select').innerHTML = state.roster.map(p => `<option value="${p.id}">${p.name} (${p.pos} • GER ${p.ovr} • +${p.pts} pts)</option>`).join('');
+  renderEvolvePanel(); goScreen('evolve');
+}
+function renderEvolvePanel() {
+  const id = document.getElementById('evolve-select').value;
+  const p = getPlayerById(id); if (!p) return;
+  document.getElementById('ev-team-pts').textContent = state.teamPts;
+  document.getElementById('evolve-card-holder').innerHTML = renderCardHTML(p, `⭐ ${p.pts} IND.`, '', '', false);
+  const attrs = p.pos === 'GOL'
+    ? [['ref','Reflexos'],['def','Defesa'],['for','Força'],['pas','Passe'],['vel','Velocidade'],['chu','Chute']]
+    : [['vel','Velocidade'],['chu','Chute'],['pas','Passe'],['dri','Drible'],['def','Defesa'],['for','Força']];
+  document.getElementById('evolve-stats-holder').innerHTML = `
+    <div style="font-size:12px;color:var(--muted);margin-bottom:8px;">Pontos de <b>${p.name}</b>: <b style="color:var(--gold);">${p.pts}</b> ind. + <b style="color:var(--accent);">${state.teamPts}</b> time.</div>
+    ${attrs.map(([k,label]) => `
+      <div class="stat-row" style="margin-bottom:6px;">
+        <span style="width:92px;font-weight:800;">${label}</span>
+        <div class="bar-mini"><div style="width:${p.stats[k]}%"></div></div>
+        <b style="width:28px;text-align:right;">${p.stats[k]}</b>
+        <button class="btn btn-sm" style="margin-left:8px;" onclick="upgradeStat('${p.id}','${k}')">+1</button>
+      </div>`).join('')}`;
+}
+function upgradeStat(pid, key) {
+  const p = getPlayerById(pid); if (!p) return;
+  if (p.stats[key] >= 99) { showToast('Atributo já está no máximo (99)!'); return; }
+  if (p.pts > 0) p.pts--;
+  else if (state.teamPts > 0) state.teamPts--;
+  else { showToast('Sem pontos! Jogue partidas para ganhar.'); return; }
+  p.stats[key]++; p.ovr = calcOvr(p); saveStateAuto(); updateHUD(); renderEvolvePanel();
+}
+
+// ===================== SALVAR / CARREGAR =====================
+function openSave() { generateSaveCode(); goScreen('save'); }
+function generateSaveCode() { document.getElementById('save-code-out').value = btoa(unescape(encodeURIComponent(JSON.stringify(state)))); saveStateAuto(); }
+function copySaveCode() { const b = document.getElementById('save-code-out'); b.select(); b.setSelectionRange(0,99999); navigator.clipboard?.writeText(b.value); showToast('Código copiado!'); }
+function importSaveCode() {
+  try {
+    const p = JSON.parse(decodeURIComponent(escape(atob(document.getElementById('save-code-in').value.trim()))));
+    if (!p.roster || !p.starters) throw 1;
+    state = p; saveStateAuto(); updateHUD(); showToast('Progresso carregado!'); goScreen('menu');
+  } catch(e) { showToast('Código inválido!'); }
+}
+
+// ===================== PARTIDA 2D =====================
+const canvas = document.getElementById('game-canvas'), ctx = canvas.getContext('2d');
+let matchRAF = null, paused = false, matchTime = 0, scoreA = 0, scoreB = 0, goalFreeze = 0;
+const MATCH_DURATION = 90;
+let playersA = [], playersB = [], controlledIdx = 9, ball = {x:0,y:0,vx:0,vy:0,owner:null};
+let joy = {active:false,x:0,y:0}, sprinting = false, keys = {};
+
+window.addEventListener('keydown', e => {
+  keys[e.key.toLowerCase()] = true;
+  if (e.key === ' ') doPass();
+  if (e.key.toLowerCase() === 'k') doShoot();
+  if (e.key.toLowerCase() === 'j') doCross();
+  if (e.key.toLowerCase() === 'l') doDribble();
+  if (e.key.toLowerCase() === 'q') switchPlayer();
+});
+window.addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
+
+const joyZone = document.getElementById('joystick-zone'), joyStick = document.getElementById('joy-stick');
+function handleJoy(cx0, cy0) {
+  const r = joyZone.getBoundingClientRect();
+  let dx = cx0 - (r.left+r.width/2), dy = cy0 - (r.top+r.height/2);
+  const d = Math.hypot(dx,dy); if (d > 42) { dx = dx/d*42; dy = dy/d*42; }
+  joy.x = dx/42; joy.y = dy/42;
+  joyStick.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
+}
+joyZone.addEventListener('touchstart', e => { e.preventDefault(); joy.active=true; handleJoy(e.touches[0].clientX, e.touches[0].clientY); }, {passive:false});
+joyZone.addEventListener('touchmove', e => { e.preventDefault(); handleJoy(e.touches[0].clientX, e.touches[0].clientY); }, {passive:false});
+joyZone.addEventListener('touchend', e => { e.preventDefault(); joy.active=false; joy.x=0; joy.y=0; joyStick.style.transform='translate(-50%,-50%)'; }, {passive:false});
+
+function bindTouchBtn(id, onDown, onUp) {
+  const el = document.getElementById(id);
+  el.addEventListener('touchstart', e => { e.preventDefault(); el.classList.add('pressed'); onDown(); }, {passive:false});
+  el.addEventListener('touchend', e => { e.preventDefault(); el.classList.remove('pressed'); if(onUp) onUp(); }, {passive:false});
+  el.addEventListener('mousedown', () => { el.classList.add('pressed'); onDown(); });
+  el.addEventListener('mouseup', () => { el.classList.remove('pressed'); if(onUp) onUp(); });
+}
+bindTouchBtn('btn-sprint', () => sprinting = true, () => sprinting = false);
+bindTouchBtn('btn-pass', doPass); bindTouchBtn('btn-cross', doCross);
+bindTouchBtn('btn-shoot', doShoot); bindTouchBtn('btn-dribble', doDribble);
+bindTouchBtn('btn-switch', switchPlayer);
+
+function resizeCanvas() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+window.addEventListener('resize', resizeCanvas);
+const W = () => canvas.width, H = () => canvas.height, PX = 36, PY = 38;
+
+function buildTeams() {
+  const form = FORMATIONS[state.formation] || FORMATIONS['4-3-3'];
+  playersA = form.map((sl, i) => {
+    const p = getPlayerById(state.starters[i]) || makePlayer('tmp'+i,'Jogador','BR',sl.pos,40,'comum');
+    return { team:'A', id:p.id, name:p.name.split(' ')[0], pos:sl.pos, stats:p.stats, hx:sl.x, hy:sl.y, x:sl.x*W(), y:sl.y*H() };
+  });
+  const cpuForm = FORMATIONS['4-4-2'];
+  playersB = cpuForm.map((sl, i) => ({
+    team:'B', id:'cpu'+i, name: i===0?'Goleiro':'CPU'+i, pos:sl.pos,
+    stats:{vel:48,chu:48,pas:48,dri:46,def:48,for:50,ref:52}, hx:1-sl.x, hy:sl.y, x:(1-sl.x)*W(), y:sl.y*H()
+  }));
+  controlledIdx = 9; resetKickoff();
+}
+function resetKickoff() {
+  playersA.forEach(p => { p.x = p.hx*W(); p.y = p.hy*H(); });
+  playersB.forEach(p => { p.x = p.hx*W(); p.y = p.hy*H(); });
+  ball.x = W()/2; ball.y = H()/2; ball.vx = 0; ball.vy = 0; ball.owner = null;
+}
+function startMatch() {
+  goScreen('match'); resizeCanvas();
+  scoreA = 0; scoreB = 0; matchTime = 0; paused = false; goalFreeze = 0;
+  document.getElementById('hud-score-a').textContent = '0';
+  document.getElementById('hud-score-b').textContent = '0';
+  buildTeams();
+  if (matchRAF) cancelAnimationFrame(matchRAF);
+  lastTs = performance.now(); matchRAF = requestAnimationFrame(gameLoop);
+}
+function togglePause(p) { paused = p; document.getElementById('modal-pause').classList.toggle('open', p); if (!p) lastTs = performance.now(); }
+function exitMatchToMenu() { paused = true; if (matchRAF) cancelAnimationFrame(matchRAF); document.getElementById('modal-pause').classList.remove('open'); goScreen('menu'); }
+
+function switchPlayer() {
+  let best = controlledIdx, bestD = 99999;
+  playersA.forEach((p, i) => { if (i !== controlledIdx) { const d = Math.hypot(p.x-ball.x, p.y-ball.y); if (d < bestD) { bestD = d; best = i; } } });
+  controlledIdx = best;
+}
+function doPass() {
+  if (paused || goalFreeze > 0) return;
+  const ctrl = playersA[controlledIdx]; if (ball.owner !== ctrl) return;
+  let target = null, bestD = 99999;
+  playersA.forEach(p => { if (p !== ctrl) { const d = Math.hypot(p.x-ctrl.x, p.y-ctrl.y); if (d < bestD) { bestD = d; target = p; } } });
+  if (target) { const a = Math.atan2(target.y-ball.y, target.x-ball.x), s = 7+(ctrl.stats.pas/100)*4; ball.owner=null; ball.vx=Math.cos(a)*s; ball.vy=Math.sin(a)*s; }
+}
+function doCross() {
+  if (paused || goalFreeze > 0) return;
+  const ctrl = playersA[controlledIdx]; if (ball.owner !== ctrl) return;
+  const target = playersA.reduce((a,b) => b.x > a.x ? b : a, playersA[0]);
+  const a = Math.atan2(target.y-ball.y, target.x+25-ball.x), s = 10+(ctrl.stats.pas/100)*4;
+  ball.owner=null; ball.vx=Math.cos(a)*s; ball.vy=Math.sin(a)*s;
+}
+function doShoot() {
+  if (paused || goalFreeze > 0) return;
+  const ctrl = playersA[controlledIdx]; if (ball.owner !== ctrl) return;
+  const a = Math.atan2((H()/2+(Math.random()-0.5)*70)-ball.y, (W()-PX)-ball.x), s = 11+(ctrl.stats.chu/100)*6;
+  ball.owner=null; ball.vx=Math.cos(a)*s; ball.vy=Math.sin(a)*s;
+}
+function doDribble() {
+  if (paused || goalFreeze > 0) return;
+  const ctrl = playersA[controlledIdx], boost = 14+(ctrl.stats.dri/100)*10;
+  const dx = joy.active?joy.x:1, dy = joy.active?joy.y:0;
+  ctrl.x += dx*boost; ctrl.y += dy*boost;
+  if (ball.owner === ctrl) { ball.x = ctrl.x+dx*12; ball.y = ctrl.y+dy*12; }
+}
+
+let lastTs = 0;
+function gameLoop(ts) {
+  if (!paused) { const dt = Math.min(0.05,(ts-lastTs)/1000); lastTs = ts; updateGame(dt); drawGame(); }
+  matchRAF = requestAnimationFrame(gameLoop);
+}
+function updateGame(dt) {
+  if (goalFreeze > 0) { goalFreeze -= dt; if (goalFreeze <= 0) { document.getElementById('goal-banner').style.display='none'; resetKickoff(); } return; }
+  matchTime += dt;
+  document.getElementById('hud-timer').textContent = `${String(Math.floor(matchTime/60)).padStart(2,'0')}:${String(Math.floor(matchTime%60)).padStart(2,'0')}`;
+  if (matchTime >= MATCH_DURATION) { endMatch(); return; }
+
+  const ctrl = playersA[controlledIdx];
+  let ix = joy.x, iy = joy.y;
+  if (keys['arrowleft']||keys['a']) ix -= 1;
+  if (keys['arrowright']||keys['d']) ix += 1;
+  if (keys['arrowup']||keys['w']) iy -= 1;
+  if (keys['arrowdown']||keys['s']) iy += 1;
+  const mag = Math.hypot(ix,iy); if (mag > 0) { ix/=mag; iy/=mag; }
+  const spd = (125 + (ctrl.stats.vel/100)*75) * (sprinting?1.38:1);
+  ctrl.x += ix*spd*dt; ctrl.y += iy*spd*dt;
+
+  playersA.forEach((p, i) => {
+    if (i === controlledIdx) return;
+    if (p.pos === 'GOL') { p.y += (Math.max(H()/2-55, Math.min(H()/2+55, ball.y)) - p.y) * (0.06 + p.stats.ref/1200); return; }
+    const tx = p.hx*W() + (ball.x-W()/2)*0.28, ty = p.hy*H() + (ball.y-H()/2)*0.22, d = Math.hypot(tx-p.x, ty-p.y);
+    if (d > 6) { const s = 85+(p.stats.vel/100)*45; p.x += (tx-p.x)/d*s*dt; p.y += (ty-p.y)/d*s*dt; }
+  });
+  playersB.forEach(p => {
+    if (p.pos === 'GOL') { p.y += (Math.max(H()/2-55, Math.min(H()/2+55, ball.y)) - p.y) * 0.07; return; }
+    const db = Math.hypot(ball.x-p.x, ball.y-p.y);
+    let tx = p.hx*W(), ty = p.hy*H();
+    if (db < 140 || ball.owner === p) { tx = ball.owner===p?PX:ball.x; ty = ball.owner===p?H()/2:ball.y; }
+    const d = Math.hypot(tx-p.x, ty-p.y);
+    if (d > 4) { p.x += (tx-p.x)/d*72*dt; p.y += (ty-p.y)/d*72*dt; }
+    if (ball.owner === p && p.x < W()*0.28 && Math.random() < 0.03) {
+      const a = Math.atan2(H()/2-ball.y, PX-ball.x); ball.owner=null; ball.vx=Math.cos(a)*10; ball.vy=Math.sin(a)*10;
+    }
+  });
+  const clampP = p => { p.x = Math.max(PX+8, Math.min(W()-PX-8, p.x)); p.y = Math.max(PY+8, Math.min(H()-PY-8, p.y)); };
+  playersA.forEach(clampP); playersB.forEach(clampP);
+
+  if (ball.owner) {
+    ball.x = ball.owner.x + (ball.owner.team==='A'?10:-10); ball.y = ball.owner.y + 4;
+    const foes = ball.owner.team==='A'?playersB:playersA;
+    for (const f of foes) { if (Math.hypot(f.x-ball.x, f.y-ball.y) < 14 && Math.random() < 0.08) { ball.owner = f; break; } }
+  } else {
+    ball.x += ball.vx; ball.y += ball.vy; ball.vx *= 0.965; ball.vy *= 0.965;
+    if (ball.y < PY+5 || ball.y > H()-PY-5) ball.vy *= -0.8;
+    for (const p of [...playersA, ...playersB]) { if (Math.hypot(p.x-ball.x, p.y-ball.y) < 14) { ball.owner = p; break; } }
+  }
+
+  const inGoalY = ball.y > H()/2-58 && ball.y < H()/2+58;
+  if (ball.x > W()-PX-2 && inGoalY) {
+    scoreA++; document.getElementById('hud-score-a').textContent = scoreA;
+    const sc = getPlayerById(playersA[controlledIdx].id); if (sc) { sc.goals++; sc.pts += 2; }
+    triggerGoal('GOOOOOL SEU!', `${sc?sc.name:'Seu Time'} (+2 pts!)`);
+  } else if (ball.x < PX+2 && inGoalY) {
+    scoreB++; document.getElementById('hud-score-b').textContent = scoreB;
+    triggerGoal('GOL DA CPU!', 'Continue atacando!');
+  } else {
+    ball.x = Math.max(PX, Math.min(W()-PX, ball.x)); ball.y = Math.max(PY, Math.min(H()-PY, ball.y));
+  }
+}
+function triggerGoal(title, sub) {
+  goalFreeze = 2.0; ball.owner = null; ball.vx = 0; ball.vy = 0;
+  document.getElementById('goal-title').textContent = title;
+  document.getElementById('goal-scorer').textContent = sub;
+  document.getElementById('goal-banner').style.display = 'flex';
+}
+function endMatch() {
+  paused = true; state.stats.matches++; state.stats.gf += scoreA; state.stats.ga += scoreB;
+  let pts = 3, coins = 120, res = 'DERROTA';
+  if (scoreA > scoreB) { state.stats.wins++; pts = 8; coins = 300; res = 'VITÓRIA!'; }
+  else if (scoreA === scoreB) { state.stats.draws++; pts = 5; coins = 180; res = 'EMPATE!'; }
+  else state.stats.losses++;
+  state.teamPts += pts; state.coins += coins; saveStateAuto(); updateHUD();
+  document.getElementById('go-result-title').textContent = res;
+  document.getElementById('go-score').textContent = `${scoreA} - ${scoreB}`;
+  document.getElementById('go-rewards').innerHTML = `Recompensas:<br>+${coins} Moedas 🪙<br>+${pts} Pontos de Estatística ⭐`;
+  document.getElementById('modal-gameover').classList.add('open');
+}
+function drawGame() {
+  const w = W(), h = H(); ctx.clearRect(0,0,w,h);
+  const sw = (w-PX*2)/12;
+  for (let i=0;i<12;i++) { ctx.fillStyle=i%2===0?'#1b6b2f':'#217d38'; ctx.fillRect(PX+i*sw,PY,sw+1,h-PY*2); }
+  ctx.strokeStyle='rgba(255,255,255,0.85)'; ctx.lineWidth=2;
+  ctx.strokeRect(PX,PY,w-PX*2,h-PY*2);
+  ctx.beginPath(); ctx.moveTo(w/2,PY); ctx.lineTo(w/2,h-PY); ctx.stroke();
+  ctx.beginPath(); ctx.arc(w/2,h/2,48,0,Math.PI*2); ctx.stroke();
+  ctx.strokeRect(PX,h/2-80,90,160); ctx.strokeRect(w-PX-90,h/2-80,90,160);
+  ctx.fillStyle='#fff'; ctx.fillRect(PX-8,h/2-58,8,116); ctx.fillRect(w-PX,h/2-58,8,116);
+  const drawP = (p, color, isCtrl) => {
+    if (isCtrl) { ctx.beginPath(); ctx.arc(p.x,p.y,15,0,Math.PI*2); ctx.strokeStyle='#ffd54f'; ctx.lineWidth=3; ctx.stroke(); }
+    ctx.beginPath(); ctx.arc(p.x,p.y,10,0,Math.PI*2); ctx.fillStyle=color; ctx.fill();
+    ctx.strokeStyle='#fff'; ctx.lineWidth=1.5; ctx.stroke();
+    ctx.fillStyle='#fff'; ctx.font='bold 9px sans-serif'; ctx.textAlign='center'; ctx.fillText(p.name,p.x,p.y-14);
+  };
+  playersA.forEach((p,i) => drawP(p, p.pos==='GOL'?'#ffd54f':'#00c853', i===controlledIdx));
+  playersB.forEach(p => drawP(p, p.pos==='GOL'?'#ff9800':'#e53935', false));
+  ctx.beginPath(); ctx.arc(ball.x,ball.y,6,0,Math.PI*2); ctx.fillStyle='#fff'; ctx.fill(); ctx.strokeStyle='#111'; ctx.lineWidth=1.5; ctx.stroke();
+}
+</script>
+</body>
+</html>

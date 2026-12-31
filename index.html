@@ -93,6 +93,7 @@ function enterLoadedGame(){
 <button class="tab" data-tab="formation">Formação</button>
 <button class="tab" data-tab="store">Estatísticas</button>
 <button class="tab" data-tab="info">Ajuda</button>
+<button class="tab" data-tab="savegame">SALVAR PROGRESSO</button>
 </nav>
 <section id="squad" class="panel page"><h2>👕 Meu elenco</h2><p class="muted">Toque em um jogador para ver seus atributos e evoluí-lo na aba Evoluir.</p><div id="players" class="grid"></div></section>
 <section id="formation" class="panel page hidden"><h2>🧩 Formação tática</h2><p class="muted">Escolha o esquema e defina a posição de cada jogador. O primeiro jogador começa como goleiro.</p><label for="formationPreset">Esquema tático:</label><select id="formationPreset" onchange="changeFormation(this.value)" style="width:100%;padding:12px;border-radius:10px;margin:8px 0;background:#eaffef;color:#10291d"><option value="433">4-3-3</option><option value="442">4-4-2</option><option value="352">3-5-2</option></select><div id="formationBoard" class="log" style="margin:12px 0;text-align:center"></div><div id="formationList"></div></section>
@@ -101,6 +102,29 @@ function enterLoadedGame(){
 <section id="missions" class="panel page hidden"><h2>📋 Missões</h2><div id="missionList"></div></section>
 <section id="store" class="panel page hidden"><h2>📊 Estatísticas dos jogadores</h2><p class="muted">Ganhe pontos de estatística ao terminar partidas. Derrotas dão 3, empates 5 e vitórias 8. Jogadores que marcam gols dão bônus extra. Use somente esses pontos para melhorar cada jogador individualmente; moedas ficam para os pacotes.</p><label for="choosePlayer">Jogador:</label><select id="choosePlayer" onchange="showUpgrade()" style="width:100%;padding:12px;border-radius:10px;margin:8px 0;background:#eaffef"><option value="">Escolha</option></select><div id="upgradeBox"></div></section>
 <section id="info" class="panel page hidden"><h2>ℹ️ Como jogar</h2><p>• Vença partidas automáticas para ganhar moedas e pontos de atributo para o elenco.</p><p>• Abra pacotes usando apenas moedas do jogo.</p><p>• Na aba Estatísticas, distribua os pontos em velocidade, drible, chute, força do chute, passe, físico, defesa e controle.</p><p>• Os adversários ficam mais fortes conforme seu elenco evolui.</p><p>• Seu progresso fica salvo neste navegador e aparelho. Se trocar de aparelho ou apagar os dados do navegador, o progresso pode não acompanhar.</p><button class="secondary" onclick="resetGame()">Reiniciar meu jogo</button></section>
+<section id="savegame" class="panel page hidden">
+ <h2>💾 SALVAR PROGRESSO</h2>
+ <p class="muted">Guarde todo o seu progresso (jogadores, moedas, estatísticas, formação e evolução) usando um código de backup. Sem cadastro, sem senha e sem pagamento — ideal para salvar no Notas do iPhone.</p>
+ <div style="margin:14px 0;padding:12px;background:#0b1f15;border:1px solid #28543a;border-radius:14px">
+  <h3>1. GERAR CÓDIGO</h3>
+  <p class="muted" style="font-size:13px;margin:4px 0 10px">Transforma todo o seu progresso atual em um código pronto para copiar e colar no Notas do iPhone.</p>
+  <div class="actions">
+   <button class="gold" onclick="generateSaveCode()">GERAR CÓDIGO</button>
+   <button class="secondary" id="copySaveCodeBtn" onclick="copySaveCode()" disabled>Copiar código</button>
+  </div>
+  <textarea id="generatedSaveCode" readonly placeholder="Toque em GERAR CÓDIGO para criar seu backup..." style="width:100%;min-height:92px;margin-top:10px;padding:10px;border-radius:10px;border:1px solid #315a40;background:#06130c;color:#ffd66b;font-family:monospace;font-size:12px;resize:vertical"></textarea>
+  <p id="generateSaveMsg" class="muted" style="font-size:12px;margin:8px 0 0"></p>
+ </div>
+ <div style="margin:14px 0;padding:12px;background:#0b1f15;border:1px solid #28543a;border-radius:14px">
+  <h3>2. CARREGAR PROGRESSO</h3>
+  <p class="muted" style="font-size:13px;margin:4px 0 10px">Cole abaixo o código que você guardou no Notas do iPhone para recuperar tudo.</p>
+  <textarea id="loadSaveCodeInput" placeholder="Cole aqui o seu código FUP27-..." style="width:100%;min-height:92px;padding:10px;border-radius:10px;border:1px solid #315a40;background:#06130c;color:#f5fff8;font-family:monospace;font-size:12px;resize:vertical"></textarea>
+  <div class="actions" style="margin-top:10px">
+   <button onclick="loadSaveCode()">CARREGAR PROGRESSO</button>
+  </div>
+  <p id="loadSaveMsg" class="muted" style="font-size:12px;margin:8px 0 0"></p>
+ </div>
+</section>
 </div>
 </main>
 <footer>Criado por Rennan Ronaldo Silva de Oliveira</footer>
@@ -338,6 +362,90 @@ document.getElementById("missionList").innerHTML=tasks.map((t,i)=>`<div class="m
 }
 function claim(i,n){if(state.claimed.includes(i))return;state.claimed.push(i);state.coins+=n;save()}
 function resetGame(){if(confirm("Tem certeza que deseja apagar seu progresso neste aparelho?")){localStorage.removeItem(KEY);state=fresh();save();goTab("squad")}}
+
+function encodeStateToCode(obj){
+ const json=JSON.stringify(obj);
+ const bytes=new TextEncoder().encode(json);
+ let bin="";
+ for(let i=0;i<bytes.length;i++)bin+=String.fromCharCode(bytes[i]);
+ return "FUP27-"+btoa(bin);
+}
+function decodeCodeToState(code){
+ const clean=(code||"").trim().replace(/\s+/g,"");
+ if(!clean.startsWith("FUP27-"))throw new Error("Código inválido. Ele precisa começar com FUP27-");
+ const b64=clean.slice(6);
+ const bin=atob(b64);
+ const bytes=new Uint8Array(bin.length);
+ for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+ const json=new TextDecoder().decode(bytes);
+ const parsed=JSON.parse(json);
+ if(!parsed||typeof parsed!=="object"||!Array.isArray(parsed.players)||typeof parsed.coins!=="number"){
+  throw new Error("Os dados do código estão incompletos ou corrompidos.");
+ }
+ return parsed;
+}
+function generateSaveCode(){
+ const out=document.getElementById("generatedSaveCode");
+ const btn=document.getElementById("copySaveCodeBtn");
+ const msg=document.getElementById("generateSaveMsg");
+ try{
+  const code=encodeStateToCode(state);
+  out.value=code;
+  btn.disabled=false;
+  msg.style.color="#53e08a";
+  msg.textContent="Código gerado com sucesso! Toque em Copiar código e cole no Notas do iPhone.";
+ }catch(e){
+  msg.style.color="#ff7777";
+  msg.textContent="Não foi possível gerar o código: "+e.message;
+ }
+}
+function copySaveCode(){
+ const out=document.getElementById("generatedSaveCode");
+ const msg=document.getElementById("generateSaveMsg");
+ if(!out.value)return;
+ if(navigator.clipboard&&navigator.clipboard.writeText){
+  navigator.clipboard.writeText(out.value).then(()=>{
+   msg.style.color="#53e08a";
+   msg.textContent="Código copiado! Agora é só colar no Notas do iPhone.";
+  }).catch(()=>{
+   out.select();
+   out.setSelectionRange(0,out.value.length);
+   document.execCommand("copy");
+   msg.style.color="#53e08a";
+   msg.textContent="Código selecionado/copiado! Cole no Notas do iPhone.";
+  });
+ }else{
+  out.select();
+  out.setSelectionRange(0,out.value.length);
+  document.execCommand("copy");
+  msg.style.color="#53e08a";
+  msg.textContent="Código selecionado/copiado! Cole no Notas do iPhone.";
+ }
+}
+function loadSaveCode(){
+ const input=document.getElementById("loadSaveCodeInput");
+ const msg=document.getElementById("loadSaveMsg");
+ const raw=(input.value||"").trim();
+ if(!raw){
+  msg.style.color="#ff7777";
+  msg.textContent="Cole um código de progresso antes de carregar.";
+  return;
+ }
+ try{
+  const restored=decodeCodeToState(raw);
+  if(!confirm("Isso vai substituir o progresso atual neste aparelho pelo progresso do código. Deseja continuar?"))return;
+  state=restored;
+  save();
+  if(typeof renderFormation==="function")renderFormation();
+  if(typeof renderMissions==="function")renderMissions();
+  if(typeof showUpgrade==="function")showUpgrade();
+  msg.style.color="#53e08a";
+  msg.textContent="Progresso recuperado com sucesso! Jogadores, moedas, estatísticas, formação e evolução foram restaurados.";
+ }catch(e){
+  msg.style.color="#ff7777";
+  msg.textContent="Erro ao carregar: "+e.message;
+ }
+}
 </script>
 </body>
 </html>
